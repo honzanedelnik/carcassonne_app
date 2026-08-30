@@ -2,11 +2,11 @@
 const GRID_SIZE = 5;
 let currentRotation = 0; // 0, 90, 180, 270 stupňů
 let selectedCell = null;
+let boardState = Array(GRID_SIZE).fill(null).map(() => Array(GRID_SIZE).fill(null));
 
-// Datová struktura aktuálně líznutého dílku (S, V, J, Z)
-// Kde: 'C' = Cesta, 'M' = Město, 'L' = Louka
+// Typy hran: 'M' = Město, 'C' = Cesta, 'L' = Louka
 let currentTile = {
-  edges: ['M', 'C', 'L', 'C'], // S: Město, V: Cesta, J: Louka, Z: Cesta
+  edges: ['M', 'C', 'L', 'C'] // [Sever, Východ, Jih, Západ]
 };
 
 const boardEl = document.getElementById('board');
@@ -26,7 +26,9 @@ function initBoard() {
 
       // Startovní dílek uprostřed [2, 2]
       if (r === 2 && c === 2) {
-        renderTileInCell(cell, { edges: ['M', 'C', 'L', 'C'] }, 0);
+        const startTile = { edges: ['M', 'C', 'L', 'C'] };
+        boardState[r][c] = startTile;
+        renderTileInCell(cell, startTile, 0);
         cell.dataset.occupied = "true";
       } else {
         cell.addEventListener('click', () => selectCell(cell));
@@ -47,6 +49,11 @@ rotateBtn.addEventListener('click', () => {
   currentTile.edges.unshift(lastEdge);
 
   updatePreview();
+
+  // Pokud je vybrané políčko, přepočítáme jeho platnost po otočení
+  if (selectedCell) {
+    validateAndStyleCell(selectedCell);
+  }
 });
 
 // 3. Aktualizace náhledu
@@ -60,28 +67,83 @@ function selectCell(cell) {
   if (cell.dataset.occupied === "true") return;
 
   if (selectedCell) {
-    selectedCell.classList.remove('selected');
+    selectedCell.classList.remove('selected', 'valid', 'invalid');
   }
 
   selectedCell = cell;
   selectedCell.classList.add('selected');
-  placeBtn.disabled = false;
+
+  validateAndStyleCell(selectedCell);
 }
 
-// 5. Položení dílku
+// 5. Validace a vizuální zpětná vazba
+function validateAndStyleCell(cell) {
+  const r = parseInt(cell.dataset.row);
+  const c = parseInt(cell.dataset.col);
+
+  const isValid = isValidPlacement(r, c, currentTile);
+
+  cell.classList.remove('valid', 'invalid');
+  cell.classList.add(isValid ? 'valid' : 'invalid');
+
+  placeBtn.disabled = !isValid;
+}
+
+// 6. LOGIKA VALIDACE (Pravidla Carcassonne)
+function isValidPlacement(r, c, tile) {
+  let hasNeighbor = false;
+
+  // Sousedé: [deltaRow, deltaCol, mojeHranaIndex, sousedovaHranaIndex]
+  // Indexy hran: 0 = Sever, 1 = Východ, 2 = Jih, 3 = Západ
+  const neighbors = [
+    [-1, 0, 0, 2], // Severní soused (porovnává můj Sever [0] s jeho Jihem [2])
+    [0, 1, 1, 3],  // Východní soused (můj Východ [1] s jeho Západem [3])
+    [1, 0, 2, 0],  // Jižní soused (můj Jih [2] s jeho Severem [0])
+    [0, -1, 3, 1]  // Západní soused (můj Západ [3] s jeho Východem [1])
+  ];
+
+  for (const [dr, dc, myEdge, neighborEdge] of neighbors) {
+    const nr = r + dr;
+    const nc = c + dc;
+
+    // Kontrola, zda soused leží uvnitř mřížky
+    if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE) {
+      const neighborTile = boardState[nr][nc];
+
+      if (neighborTile) {
+        hasNeighbor = true;
+        // Pokud se hrany NESHODUJÍ, tah je neplatný!
+        if (tile.edges[myEdge] !== neighborTile.edges[neighborEdge]) {
+          return false;
+        }
+      }
+    }
+  }
+
+  // Tah je platný pouze tehdy, pokud má alespoň jednoho souseda
+  return hasNeighbor;
+}
+
+// 7. Položení dílku
 placeBtn.addEventListener('click', () => {
   if (!selectedCell) return;
 
+  const r = parseInt(selectedCell.dataset.row);
+  const c = parseInt(selectedCell.dataset.col);
+
+  // Uložení do stavové desky
+  boardState[r][c] = { edges: [...currentTile.edges] };
+
   renderTileInCell(selectedCell, currentTile, currentRotation);
   selectedCell.dataset.occupied = "true";
-  selectedCell.classList.remove('selected');
+  selectedCell.classList.remove('selected', 'valid', 'invalid');
 
   // Reset pro další tah
   selectedCell = null;
   placeBtn.disabled = true;
   currentRotation = 0;
   
-  // Generování nového náhodného dílku pro dalšího hráče
+  // Vygenerujeme novou náhodnou kartičku
   currentTile = { edges: generateRandomEdges() };
   updatePreview();
 });
@@ -99,5 +161,5 @@ function generateRandomEdges() {
   return [0, 0, 0, 0].map(() => types[Math.floor(Math.random() * types.length)]);
 }
 
-// Spuštění hry
+// Spuštění
 initBoard();
