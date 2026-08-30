@@ -104,3 +104,14 @@ button:disabled {
   background-color: #7f8c8d;
   cursor: not-allowed;
 }
+
+/* Zpětná vazba pro validaci */
+.cell.valid {
+  border: 3px solid #2ecc71 !important; /* Zelená pro platný tah */
+  background-color: rgba(46, 204, 113, 0.2);
+}
+
+.cell.invalid {
+  border: 3px solid #e74c3c !important; /* Červená pro neplatný tah */
+  background-color: rgba(231, 76, 60, 0.2);
+}
