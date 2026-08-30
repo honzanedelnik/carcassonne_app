@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Carcassonne Web Edition</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Herní plocha pro mřížku -->
+  <main id="board-container">
+    <div id="board"></div>
+  </main>
+
+  <!-- Spodní ovládací panel pro aktivního hráče -->
+  <footer id="controls">
+    <div class="player-info">
+      <span>Na tahu: <strong id="current-player">Hráč 1</strong></span>
+    </div>
+
+    <div class="tile-preview-container">
+      <div id="tile-preview" class="tile">
+        <span id="preview-text">Dílek</span>
+      </div>
+      <button id="rotate-btn">🔄 Otočit (90°)</button>
+    </div>
+
+    <button id="place-btn" disabled>Položit dílek</button>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
